@@ -6,7 +6,7 @@ This guide covers Chittr's YAML configuration, participants, room permissions, t
 
 When no config exists, interactive setup offers to create `~/.agents/chittr.yaml`. It detects installed CLIs and requires you to choose which to enable. Nothing is selected automatically. Setup saves your choices under `defaultAgents`, with no model overrides or stock custom instructions. No personal config ships with the app. [Install and set up](installation.md#install-and-set-up) lists the providers to choose for this preview and the permissions setup starts with.
 
-After setup, `chittr doctor` checks the configured supported providers and the tool sandbox without a chat turn. It does not prove that a model can answer or that its terms permit your use. Chat responses and the optional live tests use your normal subscription allowance.
+After setup, `chittr doctor` checks the configured supported providers and the tool sandbox without a chat turn. Antigravity's startup safety check sends one short prompt to its model, so checking it uses a little of your allowance. It does not prove that a model can answer or that its terms permit your use. Chat responses and the optional live tests use your normal subscription allowance.
 
 ## Configuration files
 
@@ -66,21 +66,65 @@ Only `astra` and `sol` join this project, addressed with their matching `@handle
 
 ## Models and effort
 
-`model` is optional. Codex and Claude inherit their CLI default; Grok uses the CLI's default in an isolated profile. Set `model` explicitly to choose another model. Set `enabled: false` to disable an entry in the selected roster.
+`model` is optional. Codex and Claude inherit their CLI default; Grok and Antigravity use the CLI's default in an isolated profile. Set `model` explicitly to choose another model. Set `enabled: false` to disable an entry in the selected roster.
 
 `effort` is also optional and applies only to that participant's Chittr session. It works under project `agents` and user `defaultAgents`. Omit it to leave effort to the CLI; setup does not write an effort default. Config loading validates the value against the selected provider's vocabulary:
 
-| Provider | Effort levels                                                       |
-| -------- | ------------------------------------------------------------------- |
-| Codex    | `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`, `ultra` |
-| Claude   | `low`, `medium`, `high`, `xhigh`, `max`                             |
-| Grok     | `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`          |
+| Provider    | Effort levels                                                       |
+| ----------- | ------------------------------------------------------------------- |
+| Codex       | `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`, `ultra` |
+| Claude      | `low`, `medium`, `high`, `xhigh`, `max`                             |
+| Grok        | `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`          |
+| Antigravity | `low`, `medium`, `high`, `xhigh`, `max`                             |
 
-Invalid values such as `hihg` produce a configuration error listing the accepted values. Invalid config cannot replace a running room's config on `/reload`. At startup, Codex, Claude, and Grok also check the selected model's advertised effort levels before accepting turns. A model-specific rejection makes that participant unavailable with an error listing its accepted levels. When a CLI does not advertise capabilities for the selected model, only the provider-level guard applies and the CLI remains responsible for model compatibility. Values are never translated to another level by Chittr.
+Invalid values such as `hihg` produce a configuration error listing the accepted values. Invalid config cannot replace a running room's config on `/reload`. At startup, Codex, Claude, and Grok also check the selected model's advertised effort levels before accepting turns; Antigravity leaves that check to `agy`, as [Antigravity models](#antigravity-models) describes. A model-specific rejection makes that participant unavailable with an error listing its accepted levels. When a CLI does not advertise capabilities for the selected model, only the provider-level guard applies and the CLI remains responsible for model compatibility. Values are never translated to another level by Chittr.
 
-Chittr supplies Codex's `model_reasoning_effort` and turn effort, Claude's `--effort`, and Grok's `--reasoning-effort`. An explicit Claude value takes precedence over an inherited `CLAUDE_CODE_EFFORT_LEVEL` for that process. Native configuration files are not changed. See the [Codex app-server documentation](https://learn.chatgpt.com/docs/app-server), [Claude effort documentation](https://code.claude.com/docs/en/model-config#adjust-effort-level), and [Grok CLI reference](https://docs.x.ai/build/cli/reference).
+Chittr supplies Codex's `model_reasoning_effort` and turn effort, Claude's `--effort`, Grok's `--reasoning-effort`, and Antigravity's `--effort`. An explicit Claude value takes precedence over an inherited `CLAUDE_CODE_EFFORT_LEVEL` for that process. Native configuration files are not changed. See the [Codex app-server documentation](https://learn.chatgpt.com/docs/app-server), [Claude effort documentation](https://code.claude.com/docs/en/model-config#adjust-effort-level), and [Grok CLI reference](https://docs.x.ai/build/cli/reference).
+
+### Antigravity models
+
+Antigravity model IDs include the effort level, such as `gemini-4-neon-high`. Run `agy models` to list them. The model's family is the ID without its level, such as `gemini-4-neon`. Choose a model and effort in one of three ways:
+
+- `model` alone: a full ID such as `gemini-4-neon-low`, or a family such as `gemini-4-carbon`, which uses that family's default level.
+- `effort` alone: `agy` applies it to its default family. With `agy` 1.5.26, `effort: xhigh` runs `gemini-4-neon-xhigh`.
+- A family with `effort`:
+
+```yaml
+version: 1
+agents:
+  gemini:
+    provider: antigravity
+    model: gemini-4-hydrogen
+    effort: xhigh
+```
+
+Chittr checks at startup that `agy models` lists the model or one of its family's levels. `agy` then rejects two combinations: a full ID with any `effort`, such as `gemini-4-neon-low` with `effort: high`, and a level the family doesn't have, such as `gemini-4-carbon` with `effort: xhigh`. That participant is unavailable and shows the `agy` error, which lists the family's levels. Fix the config and run `/reload`. No current family has `max`. A higher level can need a longer [startup check time limit](#startup-check-time-limit).
 
 After editing `effort`, run `/reload` while all agents are idle. Only affected participants restart with fresh provider sessions and the saved public conversation, following the same lifecycle as a model change. `/config` shows each participant's configured effort and its source; `provider default` means Chittr did not override it.
+
+## Turn time limit
+
+Each agent turn has a time limit, 10 minutes by default. The clock starts when the turn starts and does not reset while the agent works. When a turn runs past it, Chittr interrupts the turn and keeps its pending messages; the room notice explains how to retry them. Set the limit in whole minutes, from 1 to 1440:
+
+```yaml
+conversation:
+  turn_timeout_minutes: 30
+```
+
+The launch directory's `.agents/chittr.yaml` takes precedence, then `~/.agents/chittr.yaml`, then the 10-minute default. Like the other `conversation` settings, it merges field by field, so a project can set `follow_up_turns` and still inherit your limit. The limit applies to agent turns for every provider. Context maintenance keeps its built-in limits: 10 minutes for each step of the catch-up after `/reconnect`, and each provider's own limit for compaction.
+
+After editing it, run `/reload` while all agents are idle. The next turn uses the new limit without restarting any participant; a turn already running keeps the limit it started with. `/config` shows the effective value as `turnTimeoutMinutes`.
+
+### Startup check time limit
+
+When an Antigravity participant connects, Chittr sends it one short safety-check prompt before it joins the room. The check has its own time limit, 120 seconds by default. Higher effort makes the model think longer before it answers: with `agy` 1.5.26, `gemini-4-carbon` at `effort: high` took 80 to 100 seconds, so give high and xhigh levels a few minutes. If a participant fails with "policy enforcement probe timed out", raise the limit, in whole seconds from 1 to 3600:
+
+```yaml
+conversation:
+  startup_check_timeout_seconds: 300
+```
+
+It takes precedence and merges like `turn_timeout_minutes`. The limit is read when a participant connects, so after `/reload`, run `/reconnect @name` for a participant that already failed the check. `chittr doctor` uses the same limit. `/config` shows the effective value as `startupCheckTimeoutSeconds`.
 
 ## Several providers in one room
 

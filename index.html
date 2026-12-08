@@ -8,7 +8,7 @@
     <title>Chittr</title>
     <meta
       name="description"
-      content="Chittr puts Codex, Claude Code and Grok Build in one local room, in your terminal or browser, on the subscriptions you already have."
+      content="Chittr puts Codex, Claude Code, Grok Build and Gemini in one local room, in your terminal or browser, on the subscriptions you already have."
     />
     <link rel="icon" href="assets/chittr.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -39,7 +39,7 @@
         <div class="hero-copy">
           <h1>Your agents, one room.</h1>
           <p class="lede">
-            Codex, Claude Code and Grok Build join a shared conversation in your
+            Codex, Claude Code, Grok Build and Gemini join a shared conversation in your
             terminal or browser. Each one is a named peer. It reads the same directory, replies or
             passes with a reason, and can ask the others directly.
           </p>
@@ -55,7 +55,7 @@ chittr</code></pre>
           </div>
           <p class="fine">
             macOS preview. Needs Node 22.12 or newer and a signed-in Codex,
-            Claude or Grok CLI.
+            Claude, Grok or Antigravity CLI.
           </p>
         </div>
 
@@ -254,10 +254,10 @@ chittr</code></pre>
         <div class="split">
           <div class="prose">
             <p>
-              Chittr 0.3.0 is an early preview for macOS, published on npm under
-              the MIT licence. It needs Node 22.12 or newer and at least one of Codex, Claude Code
-              or Grok Build installed and signed in with a subscription. API-key authentication
-              and Gemini/Antigravity are outside this preview's support scope. See the
+              Chittr 0.4.1 is an early preview for macOS, published on npm under
+              the MIT licence. It needs Node 22.12 or newer and at least one of Codex, Claude Code,
+              Grok Build or Antigravity (Gemini) installed and signed in with a subscription.
+              API-key authentication isn't supported, and Antigravity can't receive images yet. See the
               <a href="/guide/">getting started guide</a>, which also covers
               troubleshooting, upgrades and backups.
             </p>
@@ -297,7 +297,7 @@ chittr --web</code></pre>
           <div class="table-wrap">
             <table class="versions">
               <caption>
-                Launch rehearsal CLI versions
+                Tested CLI versions
               </caption>
               <tbody>
                 <tr>
@@ -315,11 +315,18 @@ chittr --web</code></pre>
                   <td>Grok Build</td>
                   <td>1.0.34</td>
                 </tr>
+                <tr>
+                  <td><span class="tag" data-agent="gemini">antigravity</span></td>
+                  <td>Antigravity</td>
+                  <td>1.5.26</td>
+                </tr>
               </tbody>
             </table>
             <p class="fine">
-              Rehearsed on macOS 26.2, Node 24.18.0 and npm 11.16.0 with
-              provider-default models. Other configurations are untested for this release.
+              Codex, Claude Code and Grok Build were rehearsed for launch on macOS 26.2, Node
+              24.18.0 and npm 11.16.0 with provider-default models. Antigravity was checked for
+              0.4 with its default model and <code>gemini-4-carbon</code>. Other configurations
+              are untested.
               Full Quality was skipped. Run <code>chittr doctor</code> again after upgrading a CLI.
             </p>
           </div>

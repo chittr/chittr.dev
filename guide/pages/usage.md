@@ -8,7 +8,7 @@ Run Chittr from the directory the agents should work in. That directory is the r
 | `chittr --web` | Start a new chat in the browser. |
 | `chittr resume` | Pick a saved chat from this directory, newest first. |
 | `chittr resume ID` | Open a saved chat directly. |
-| `chittr doctor` | Check each configured provider's CLI handshake and the file-tool sandbox. Makes no model calls. Exits with status 1 if a check fails. |
+| `chittr doctor` | Check each configured provider's CLI handshake and the file-tool sandbox. Uses no chat turns. Antigravity's startup safety check sends one short prompt to its model. Exits with status 1 if a check fails. |
 | `chittr doctor --json` | Print the doctor report as JSON. |
 | `chittr update` | Update this npm-global install to the latest release. Close other rooms first. It doesn't start a room. |
 | `chittr --version` | Print the installed version. Short form: `-v`. |
