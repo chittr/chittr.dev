@@ -1,7 +1,7 @@
 {
   "repository": "chittr/chittr",
-  "tag": "v0.3.0",
-  "commit": "d655141aa7c006ae9806cedfbdc06b4bc025f97e",
+  "tag": "v0.4.1",
+  "commit": "00c6aeb4e0bc1274604a246247ebb78effa7c8b8",
   "curation": "Every page is written on this site and checked against the release files it references. Tests cover commands, settings and stated requirements; descriptions are reviewed by hand against each release.",
   "pages": [
     {

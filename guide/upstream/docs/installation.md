@@ -12,8 +12,9 @@ Quality suite and broader platform matrix are skipped for this preview.
 Install Node.js and your chosen provider CLIs separately. Sign in with your own
 subscription using [Codex](https://developers.openai.com/codex/cli/),
 [Claude Code](https://code.claude.com/docs/en/overview) or
-[Grok Build](https://docs.x.ai/build/overview). All three integrations use subscription
-logins; API-key authentication is not supported. Gemini/Antigravity is outside this launch's support scope.
+[Grok Build](https://docs.x.ai/build/overview), or sign in to the Antigravity CLI (`agy`)
+with your Google account to add Gemini. All four integrations use subscription
+logins; API-key authentication is not supported. Antigravity can't receive images yet.
 Provider installation and account terms belong to their vendors.
 
 ```sh
@@ -29,8 +30,8 @@ Use `chittr --help` for command options. If your shell cannot find `chittr`, add
 instead of running Chittr as root.
 
 First-time setup requires an interactive terminal and lists the supported CLIs it
-detects (Codex, Claude and Grok), all checked. Move with ↑/↓, toggle with Space and
-confirm with Enter. Setup does not offer Antigravity. It creates
+detects (Codex, Claude, Grok and Antigravity), all checked. Move with ↑/↓, toggle with
+Space and confirm with Enter. It creates
 `~/.agents/chittr.yaml` with file inspection and discussion permissions. Commands,
 edits and network access start disabled.
 The project configuration is `<launch directory>/.agents/chittr.yaml`.
@@ -59,11 +60,11 @@ process before replacing an installation or copying storage.
 
 Close every running Chittr process first. Uninstall removes the executable and
 package, while configuration and conversation data remain in place. To reinstall
-the identified 0.3.0 release:
+the identified 0.4.1 release:
 
 ```sh
 npm uninstall -g @chittr/cli
-npm install -g @chittr/cli@0.3.0
+npm install -g @chittr/cli@0.4.1
 ```
 
 Reopen from the same canonical workspace directory using the same storage base.
@@ -162,7 +163,7 @@ package automatically. See [reinstall](#reinstall-or-uninstall) and
 [backup recovery](#back-up-and-restore) before retrying.
 
 If a release fails, quit Chittr and preserve its data. Install a known working
-version, for example `npm install -g @chittr/cli@0.2.0` when 0.2.0 is the version
+version, for example `npm install -g @chittr/cli@0.4.0` when 0.4.0 is the version
 you previously used successfully. With no known working release, keep your backup
 and wait for a fixed version. Deprecating an npm version does not repair copies
 already installed; users still need to install a replacement.

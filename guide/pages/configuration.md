@@ -38,6 +38,8 @@ Changes apply on launch, on resume, or when you run `/reload` while all agents a
 | `human.name` | Both | `You` | How you appear in the transcript and to agents. One line, up to 80 characters. |
 | `skills.enabled` | Both | `true` | Give agents a catalogue of their provider's installed skills. |
 | `conversation.follow_up_turns` | Both | `8` | Follow-up turns each message allows, from 1 to 1000. |
+| `conversation.turn_timeout_minutes` | Both | `10` | How long an agent turn may run, in minutes from 1 to 1440. See [time limits](#time-limits). |
+| `conversation.startup_check_timeout_seconds` | Both | `120` | How long Antigravity's startup safety check may take, in seconds from 1 to 3600. See [time limits](#time-limits). |
 | `permissions.edits` | Both | `false` | Let agents change files in the workspace. |
 | `permissions.commands` | Both | `false` | Let agents run commands. |
 | `permissions.network` | Both | `false` | Let agents use the network for tasks. |
@@ -72,7 +74,7 @@ Each agent takes these fields:
 
 | Field | Required | Description |
 | --- | --- | --- |
-| `provider` | Yes | `codex`, `claude` or `grok`. `antigravity` is accepted but outside this preview's support. |
+| `provider` | Yes | `codex`, `claude`, `grok` or `antigravity`. |
 | `model` | No | Model name. Omit it to use the CLI's default. |
 | `effort` | No | Reasoning effort. Omit it to use the CLI's default. See [models and effort](#models). |
 | `enabled` | No | Set to `false` to leave the agent out of the room. |
@@ -96,7 +98,7 @@ agents:
     effort: medium
 ```
 
-Without `model`, Codex and Claude use their CLI default, and Grok uses its CLI default in an isolated profile. Without `effort`, the CLI decides.
+Without `model`, Codex and Claude use their CLI default, and Grok and Antigravity use their CLI default in an isolated profile. Without `effort`, the CLI decides.
 
 Accepted `effort` levels:
 
@@ -105,11 +107,55 @@ Accepted `effort` levels:
 | Codex | `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`, `ultra` |
 | Claude | `low`, `medium`, `high`, `xhigh`, `max` |
 | Grok | `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max` |
+| Antigravity | `low`, `medium`, `high`, `xhigh`, `max` |
 
 - An unknown level is a config error that lists the accepted ones.
-- At startup, Chittr also checks the levels the model advertises. A level the model rejects makes that agent unavailable, with an error listing its levels.
-- Chittr passes effort as Codex's `model_reasoning_effort`, Claude's `--effort` and Grok's `--reasoning-effort`, and never maps it to another level. An explicit Claude value overrides `CLAUDE_CODE_EFFORT_LEVEL`. Native config files aren't changed.
+- At startup, Chittr also checks the levels the model advertises. A level the model rejects makes that agent unavailable, with an error listing its levels. Antigravity leaves this check to `agy`, as described below.
+- Chittr passes effort as Codex's `model_reasoning_effort`, Claude's `--effort`, Grok's `--reasoning-effort` and Antigravity's `--effort`, and never maps it to another level. An explicit Claude value overrides `CLAUDE_CODE_EFFORT_LEVEL`. Native config files aren't changed.
 - After changing `model` or `effort`, run `/reload` while idle. Only the affected agents restart, with fresh provider sessions and the saved conversation.
+
+### Antigravity models
+
+Antigravity model IDs include the effort level, such as `gemini-4-neon-high`. Run `agy models` to list them. The family is the ID without its level, such as `gemini-4-neon`.
+
+| Setting | Runs |
+| --- | --- |
+| `model` alone | That model. A full ID such as `gemini-4-neon-low` runs as named. A family such as `gemini-4-carbon` uses its default level. |
+| `effort` alone | `agy`'s default family at that level. With `agy` 1.5.26, `effort: xhigh` runs `gemini-4-neon-xhigh`. |
+| A family with `effort` | That family at that level. |
+
+```yaml
+version: 1
+agents:
+  gemini:
+    provider: antigravity
+    model: gemini-4-hydrogen
+    effort: xhigh
+```
+
+- Chittr checks at startup that `agy models` lists the model or one of its family's levels.
+- `agy` rejects a full ID with any `effort`, such as `gemini-4-neon-low` with `effort: high`, and a level the family doesn't have, such as `gemini-4-carbon` with `effort: xhigh`. The agent is unavailable and shows the `agy` error, which lists the family's levels. Fix the config and run `/reload`.
+- No current family has `max`.
+- Higher levels take longer to connect. See [time limits](#time-limits).
+
+## Time limits {#time-limits}
+
+```yaml
+conversation:
+  turn_timeout_minutes: 30
+  startup_check_timeout_seconds: 300
+```
+
+| Setting | Default | Limits |
+| --- | --- | --- |
+| `turn_timeout_minutes` | `10` | Each agent turn, for every provider. Whole minutes, from 1 to 1440. |
+| `startup_check_timeout_seconds` | `120` | Antigravity's startup safety check. Whole seconds, from 1 to 3600. |
+
+- A turn's clock starts when the turn starts and doesn't reset while the agent works. When a turn runs past the limit, Chittr interrupts it and keeps its pending messages. Use `/retry` to send them again.
+- When an Antigravity agent connects, Chittr sends it one short safety-check prompt before it joins the room. Higher effort makes the model think longer first: with `agy` 1.5.26, `gemini-4-carbon` at `effort: high` took 80 to 100 seconds. If an agent fails with "policy enforcement probe timed out", give it a few minutes.
+- The project file takes precedence, then your user file, then the default. Each setting merges on its own, so a project can set `follow_up_turns` and still inherit your limits.
+- After editing either one, run `/reload` while idle. No agent restarts. The next turn uses the new turn limit, and a turn already running keeps its old one. The startup limit applies the next time an agent connects, so run `/reconnect @name` for an agent that already failed the check. `chittr doctor` uses the same startup limit.
+- Catch-up after `/reconnect` and compaction keep their own built-in limits.
 
 ## Custom instructions {#instructions}
 
